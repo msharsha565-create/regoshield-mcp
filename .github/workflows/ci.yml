@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: v1.23.3
+      - run: pip install -e ".[dev]"
+      - run: opa check --strict policies
+      - run: opa fmt --fail --list policies
+      - run: opa test policies -v
+      - run: ruff check .
+      - run: pytest
+      - run: regoshield validate examples/secure-deployment.yaml
